@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+{% block title %}Predict Waste Strategy{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row g-4">
+        <!-- Input Form -->
+        <div class="col-lg-5">
+            <div class="card glass-card p-4 shadow-lg h-100">
+                <div class="card-body">
+                    <h3 class="mb-3 text-gradient-primary">
+                        <i class="bi bi-magic me-2"></i> Query Predictor
+                    </h3>
+                    <p class="text-secondary small mb-4">
+                        Manually input the physical, chemical, and economic parameters of the waste item to classify it
+                        and get strategic recommendations.
+                    </p>
+
+                    <form method="POST">
+                        {% csrf_token %}
+                        <div class="row">
+                            <div class="col-12 mb-3">
+                                {{ form.waste_type|as_crispy_field }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                {{ form.weight|as_crispy_field }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                {{ form.moisture_content|as_crispy_field }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                {{ form.toxicity_level|as_crispy_field }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                {{ form.material_category|as_crispy_field }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                {{ form.processing_cost|as_crispy_field }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                {{ form.recovery_rate|as_crispy_field }}
+                            </div>
+                            <div class="col-12 mb-3">
+                                {{ form.recyclability_score|as_crispy_field }}
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary-custom w-100 py-3 mt-3">
+                            <i class="bi bi-box-seam me-1"></i> Classify & Recommend
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Prediction Result Output -->
+        <div class="col-lg-7">
+            <div class="card glass-card p-4 shadow-lg mb-4 {% if not result %}d-flex align-items-center justify-content-center{% endif %}"
+                style="min-height: 380px;">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    {% if result %}
+                    <h4 class="text-secondary mb-3 text-uppercase small">Analysis Result Mapping</h4>
+
+                    <!-- Accent Circle -->
+                    <div class="d-inline-flex justify-content-center align-items-center rounded-circle mb-4 shadow"
+                        style="width: 100px; height: 100px; margin: 0 auto; 
+                            {% if 'Reduce' in result %} background: rgba(239, 68, 68, 0.15); border: 2px solid #EF4444; color: #F87171;
+                            {% elif 'Reuse' in result %} background: rgba(245, 158, 11, 0.15); border: 2px solid #F59E0B; color: #FBBF24;
+                            {% elif 'Recycle' in result %} background: rgba(16, 185, 129, 0.15); border: 2px solid #10B981; color: #34D399;
+                            {% else %} background: rgba(6, 182, 212, 0.15); border: 2px solid #06B6D4; color: #22D3EE; {% endif %}">
+                        <i class="bi {% if 'Reduce' in result %}bi-x-octagon{% elif 'Reuse' in result %}bi-arrow-repeat{% elif 'Recycle' in result %}bi-recycle{% else %}bi-lightning{% endif %}"
+                            style="font-size: 3rem;"></i>
+                    </div>
+
+                    <h3
+                        class="mb-3 {% if 'Reduce' in result %}text-danger{% elif 'Reuse' in result %}text-warning{% elif 'Recycle' in result %}text-success{% else %}text-info{% endif %}">
+                        {{ result }}
+                    </h3>
+
+                    <div class="alert-custom glass-panel p-3 border border-secondary border-opacity-25"
+                        style="border-radius: 12px; background: rgba(255,255,255,0.02)">
+                        <h5 class="text-light mb-2"><i class="bi bi-info-circle me-1 text-gradient-accent"></i> Strategy
+                            Action</h5>
+                        <p class="text-secondary mb-0 fs-5">{{ recommendation }}</p>
+                    </div>
+                    {% else %}
+                    <div class="py-5">
+                        <i class="bi bi-cpu text-secondary d-block mb-3" style="font-size: 4rem;"></i>
+                        <h4 class="text-light">Awaiting Parameters Input</h4>
+                        <p class="text-secondary mx-auto" style="max-width: 400px;">Submit the waste parameters on the
+                            left to invoke the trained ML classification helper.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Quick View Card -->
+            <div class="card glass-card p-4 shadow-sm">
+                <h5 class="mb-3 text-gradient-accent"><i class="bi bi-info-square me-1"></i> Strategy Mapping Context
+                </h5>
+                <div class="row g-2 small text-secondary">
+                    <div class="col-sm-6"><i class="bi bi-dot"></i> <strong>Reduce</strong>: Generate less waste;
+                        increase output efficiency.</div>
+                    <div class="col-sm-6"><i class="bi bi-dot"></i> <strong>Reuse</strong>: Clean or sort items; feed to
+                        secondary applications.</div>
+                    <div class="col-sm-6"><i class="bi bi-dot"></i> <strong>Recycle</strong>: Shred or melt to recover
+                        raw input ingredients.</div>
+                    <div class="col-sm-6"><i class="bi bi-dot"></i> <strong>Restore</strong>: Recover energy contents or
+                        target residual inputs.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Audit Log -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="card glass-card p-4 shadow-sm">
+                <h3 class="mb-3 text-gradient-accent"><i class="bi bi-folder-check me-2"></i> Your Recent Predictions
+                </h3>
+                {% if history %}
+                <div class="table-responsive">
+                    <table class="table table-custom table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Waste Item</th>
+                                <th>Category</th>
+                                <th>Weight (kg)</th>
+                                <th>Cluster Assignment</th>
+                                <th>Recommended Strategy</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in history %}
+                            <tr>
+                                <td>{{ item.prediction_date|date:"Y-m-d H:i" }}</td>
+                                <td class="text-light fw-semibold">{{ item.waste_type }}</td>
+                                <td>{{ item.material_category|default:"N/A" }}</td>
+                                <td>{{ item.weight|default:"N/A" }}</td>
+                                <td>
+                                    <span class="cluster-badge 
+                                                {% if 'Reduce' in item.cluster_result %}badge-reduce
+                                                {% elif 'Reuse' in item.cluster_result %}badge-reuse
+                                                {% elif 'Recycle' in item.cluster_result %}badge-recycle
+                                                {% else %}badge-restore{% endif %}">
+                                        {{ item.cluster_result }}
+                                    </span>
+                                </td>
+                                <td class="text-secondary small">{{ item.recommendation }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-secondary mt-3">You have not requested any manual classifications yet. Fill the
+                    parameters on the left to register your first record.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

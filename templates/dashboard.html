@@ -1,0 +1,285 @@
+{% extends 'base.html' %}
+{% block title %}System Dashboard{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="text-gradient-primary">Waste Management Analytics Dashboard</h1>
+            <p class="text-secondary">Welcome back, <strong class="text-light">{{ user.username }}</strong>. View system
+                metrics and diagnostic reports below.</p>
+        </div>
+    </div>
+
+    <!-- Metric Cards Grid -->
+    <div class="row g-4 mb-5">
+        <div class="col-sm-6 col-md-3">
+            <div class="card glass-card p-4 metric-card metric-primary">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-secondary text-uppercase mb-1">Total Datasets</h6>
+                        <h3 class="fw-bold mb-0 text-light">{{ total_datasets }}</h3>
+                    </div>
+                    <i class="bi bi-file-earmark-bar-graph fs-1 text-success"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-md-3">
+            <div class="card glass-card p-4 metric-card metric-accent">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-secondary text-uppercase mb-1">Training Runs</h6>
+                        <h3 class="fw-bold mb-0 text-light">{{ total_trainings }}</h3>
+                    </div>
+                    <i class="bi bi-cpu fs-1 text-info"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-md-3">
+            <div class="card glass-card p-4 metric-card metric-warning">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-secondary text-uppercase mb-1">Total Predictions</h6>
+                        <h3 class="fw-bold mb-0 text-light">{{ total_predictions }}</h3>
+                    </div>
+                    <i class="bi bi-magic fs-1 text-warning"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-md-3">
+            <div class="card glass-card p-4 metric-card metric-danger">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-secondary text-uppercase mb-1">System Users</h6>
+                        <h3 class="fw-bold mb-0 text-light">{{ total_users }}</h3>
+                    </div>
+                    <i class="bi bi-people-fill fs-1 text-danger"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <!-- Visual Stats chart -->
+        <div class="col-lg-6">
+            <div class="card glass-card p-4 h-100 shadow-sm">
+                <h5 class="mb-4"><i class="bi bi-pie-chart-fill me-2 text-gradient-primary"></i> Recommendation
+                    Statistics Distribution</h5>
+                <div class="d-flex justify-content-center align-items-center"
+                    style="position: relative; height: 260px;">
+                    <canvas id="recommendationChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent predictions activity -->
+        <div class="col-lg-6">
+            <div class="card glass-card p-4 h-100 shadow-sm d-flex flex-column justify-content-between">
+                <div>
+                    <h5 class="mb-3"><i class="bi bi-clock-history me-2 text-gradient-accent"></i> Your Recent
+                        Predictions</h5>
+                    {% if user_predictions %}
+                    <ul class="list-group list-group-flush" style="background: transparent;">
+                        {% for p in user_predictions %}
+                        <li
+                            class="list-group-item d-flex justify-content-between align-items-center px-0 bg-transparent border-secondary border-opacity-25 py-3">
+                            <div>
+                                <h6 class="mb-0 text-light">{{ p.waste_type }}</h6>
+                                <small class="text-secondary">{{ p.prediction_date|date:"Y-m-d H:i" }}</small>
+                            </div>
+                            <span class="cluster-badge 
+                                        {% if 'Reduce' in p.cluster_result %}badge-reduce
+                                        {% elif 'Reuse' in p.cluster_result %}badge-reuse
+                                        {% elif 'Recycle' in p.cluster_result %}badge-recycle
+                                        {% else %}badge-restore{% endif %}">
+                                {{ p.cluster_result }}
+                            </span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="text-secondary mt-3">No prediction requests made yet. Feed a waste query to assign a
+                        strategy.</p>
+                    {% endif %}
+                </div>
+                <div class="text-end pt-3">
+                    <a href="{% url 'prediction:predict' %}" class="btn btn-primary-custom btn-sm">
+                        Make New Prediction <i class="bi bi-plus-circle ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin dashboard details -->
+    {% if all_users %}
+    <div class="row g-4 mt-2">
+        <div class="col-12">
+            <div class="card glass-card p-4 shadow-sm border border-danger border-opacity-25">
+                <h3 class="mb-4 text-gradient-primary"><i class="bi bi-pc-display-horizontal me-2"></i> Admin
+                    Supervision Center</h3>
+
+                <ul class="nav nav-tabs mb-4 border-secondary border-opacity-25" id="adminTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link nav-link-custom active bg-transparent border-0 border-bottom border-3"
+                            id="users-tab" data-bs-toggle="tab" data-bs-target="#users-panel" type="button" role="tab"
+                            aria-selected="true">
+                            <i class="bi bi-people me-1"></i> System Users ({{ total_users }})
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button
+                            class="nav-link nav-link-custom bg-transparent border-0 border-secondary border-opacity-25"
+                            id="datasets-tab" data-bs-toggle="tab" data-bs-target="#datasets-panel" type="button"
+                            role="tab" aria-selected="false">
+                            <i class="bi bi-file-earmark-text me-1"></i> Datasets Inventory ({{ total_datasets }})
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content" id="adminTabsContent">
+                    <!-- Users Panel -->
+                    <div class="tab-pane fade show active" id="users-panel" role="tabpanel" aria-labelledby="users-tab">
+                        <div class="table-responsive">
+                            <table class="table table-custom table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Username</th>
+                                        <th>Email</th>
+                                        <th>Staff Privilege</th>
+                                        <th>Date Joined</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for u in all_users %}
+                                    <tr>
+                                        <td>{{ u.id }}</td>
+                                        <td class="text-light fw-bold">{{ u.username }}</td>
+                                        <td>{{ u.email }}</td>
+                                        <td>
+                                            {% if u.is_staff %}
+                                            <span class="badge bg-success">Staff / Admin</span>
+                                            {% else %}
+                                            <span class="badge bg-secondary">User</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ u.date_joined|date:"Y-m-d H:i" }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Datasets Panel -->
+                    <div class="tab-pane fade" id="datasets-panel" role="tabpanel" aria-labelledby="datasets-tab">
+                        <div class="table-responsive">
+                            <table class="table table-custom table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Filename</th>
+                                        <th>Record Volume</th>
+                                        <th>Upload Date</th>
+                                        <th>Uploaded By</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for d in all_datasets %}
+                                    <tr>
+                                        <td>{{ d.dataset_id }}</td>
+                                        <td class="text-success"><i class="bi bi-filetype-csv me-1"></i> {{ d.file_name
+                                            }}</td>
+                                        <td>-</td>
+                                        <td>{{ d.upload_date|date:"Y-m-d H:i" }}</td>
+                                        <td>{{ d.uploaded_by.username }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const rawData = JSON.parse('{{ recommendation_stats|safe }}');
+        const labels = Object.keys(rawData);
+        const values = Object.values(rawData);
+
+        // Chart colors matching the theme
+        // Reduce: danger, Reuse: warning, Recycle: success, Restore: info
+        const backgroundColors = [
+            'rgba(239, 68, 68, 0.75)',  // Red
+            'rgba(245, 158, 11, 0.75)',  // Orange/Amber
+            'rgba(16, 185, 129, 0.75)', // Emerald
+            'rgba(6, 182, 212, 0.75)'   // Cyan/Blue
+        ];
+
+        const borderColors = [
+            '#EF4444',
+            '#F59E0B',
+            '#10B981',
+            '#06B6D4'
+        ];
+
+        const ctx = document.getElementById('recommendationChart').getContext('2d');
+
+        // Check if anything to display
+        const total = values.reduce((a, b) => a + b, 0);
+
+        if (total === 0) {
+            // Draw text instead
+            ctx.font = "16px sans-serif";
+            ctx.fillStyle = "#9CA3AF";
+            ctx.textAlign = "center";
+            ctx.fillText("No prediction queries logged yet.", ctx.canvas.width / 2, ctx.canvas.height / 2);
+            return;
+        }
+
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: values,
+                    backgroundColor: backgroundColors,
+                    borderColor: borderColors,
+                    borderWidth: 2,
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: '#9CA3AF',
+                            font: {
+                                family: 'Outfit',
+                                size: 13
+                            }
+                        }
+                    }
+                },
+                cutout: '72%'
+            }
+        });
+    });
+</script>
+{% endblock %}

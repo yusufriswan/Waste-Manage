@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+{% block title %}Upload CSV Dataset{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row g-4">
+        <!-- Upload Form -->
+        <div class="col-md-5">
+            <div class="card glass-card p-4 h-100 shadow-lg">
+                <div class="card-body d-flex flex-column justify-content-between">
+                    <div>
+                        <h3 class="mb-3 text-gradient-primary">
+                            <i class="bi bi-cloud-arrow-up-fill me-2"></i> CSV Dataset Upload
+                        </h3>
+                        <p class="text-secondary small mb-4">
+                            Select and upload a CSV containing waste metrics. The file will be cleaned, scaled, and
+                            split into three analytical views (Physical, Chemical, Economic properties).
+                        </p>
+                    </div>
+
+                    <form method="POST" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        {{ form|crispy }}
+
+                        <button type="submit" class="btn btn-primary-custom w-100 mt-4 py-2">
+                            <i class="bi bi-file-earmark-plus me-1"></i> Upload File
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Requirements & Guidelines -->
+        <div class="col-md-7">
+            <div class="card glass-card p-4 h-100 shadow-lg">
+                <div class="card-body">
+                    <h4 class="mb-3"><i class="bi bi-gear-fill me-2 text-gradient-accent"></i> Upload Guidelines &
+                        Schema</h4>
+                    <p class="text-secondary">For successful machine learning training, ensure your CSV includes (at
+                        minimum) these attributes:</p>
+
+                    <div class="table-responsive">
+                        <table class="table table-custom table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Variable</th>
+                                    <th>Data Type</th>
+                                    <th>Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><code>waste_type</code></td>
+                                    <td>Categorical</td>
+                                    <td>e.g. Glass Bottle, Metal Scrap, Bio-residue</td>
+                                </tr>
+                                <tr>
+                                    <td><code>weight</code></td>
+                                    <td>Numerical</td>
+                                    <td>Weight in kilograms (kg)</td>
+                                </tr>
+                                <tr>
+                                    <td><code>moisture_content</code></td>
+                                    <td>Numerical</td>
+                                    <td>Moisture percentage (%)</td>
+                                </tr>
+                                <tr>
+                                    <td><code>toxicity_level</code></td>
+                                    <td>Numerical</td>
+                                    <td>Toxicity measurement index (scale 0-10)</td>
+                                </tr>
+                                <tr>
+                                    <td><code>recyclability_score</code></td>
+                                    <td>Numerical</td>
+                                    <td>Recyclability rating (scale 0-10)</td>
+                                </tr>
+                                <tr>
+                                    <td><code>processing_cost</code></td>
+                                    <td>Numerical</td>
+                                    <td>Treatment cost per unit weight ($/kg)</td>
+                                </tr>
+                                <tr>
+                                    <td><code>recovery_rate</code></td>
+                                    <td>Numerical</td>
+                                    <td>Recoverable percentage from processing (%)</td>
+                                </tr>
+                                <tr>
+                                    <td><code>material_category</code></td>
+                                    <td>Categorical</td>
+                                    <td>e.g. Plastic, Glass, Metal, Organic</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <small class="text-warning"><i class="bi bi-exclamation-triangle"></i> Missing values in rows will
+                        be automatically imputed using historical features.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Past Uploads history -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="card glass-card p-4 shadow-lg">
+                <h3 class="mb-3 text-gradient-accent"><i class="bi bi-clock-history me-2"></i> Uploaded Datasets</h3>
+                {% if past_uploads %}
+                <div class="table-responsive">
+                    <table class="table table-custom table-hover align-middle text-center">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Upload Date</th>
+                                <th>Uploader</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in past_uploads %}
+                            <tr>
+                                <td>{{ item.dataset_id }}</td>
+                                <td class="text-success"><i class="bi bi-filetype-csv me-1"></i> {{ item.file_name }}
+                                </td>
+                                <td>{{ item.upload_date|date:"Y-m-d H:i" }}</td>
+                                <td>{{ item.uploaded_by.username }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-secondary mt-3">No datasets uploaded yet. Upload your first CSV to enable model training.
+                </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

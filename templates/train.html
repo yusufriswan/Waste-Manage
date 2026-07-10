@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}Train Models{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card glass-card p-4 shadow-lg">
+                <div class="card-body">
+                    <h3 class="text-center mb-4 text-gradient-primary">
+                        <i class="bi bi-cpu-fill me-2"></i> Model Training Console
+                    </h3>
+                    <p class="text-secondary text-center small mb-4">
+                        Select a CSV dataset from the dropdown list. The pipeline will apply median imputation, scale
+                        parameters, simulate Partial Multi-View Clustering, and train an LDA classification model.
+                    </p>
+
+                    {% if datasets %}
+                    <form method="POST" action="{% url 'clustering:train' %}">
+                        {% csrf_token %}
+                        <div class="mb-4">
+                            <label for="dataset_id" class="form-label text-secondary">Select Target Dataset
+                                File:</label>
+                            <select name="dataset_id" id="dataset_id" class="form-select">
+                                {% for d in datasets %}
+                                <option value="{{ d.dataset_id }}">{{ d.file_name }} (Uploaded on {{
+                                    d.upload_date|date:"Y-m-d H:i" }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Loading Spinner Indicator on Submit -->
+                        <button type="submit"
+                            class="btn btn-primary-custom w-100 py-3 d-flex align-items-center justify-content-center"
+                            id="btnTrain">
+                            <span class="spinner-border spinner-border-sm me-2 d-none" id="trainSpinner" role="status"
+                                aria-hidden="true"></span>
+                            <i class="bi bi-play-circle-fill me-2" id="btnIcon"></i> Start ML Models Training
+                        </button>
+                    </form>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-file-earmark-diff text-secondary fs-1 mb-3 d-block"></i>
+                        <p class="text-secondary align-middle">No datasets are currently uploaded.</p>
+                        <a href="{% url 'dataset:upload' %}" class="btn btn-secondary-custom mt-2">
+                            <i class="bi bi-cloud-arrow-up-fill me-1"></i> Upload Dataset File
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Information Panel -->
+            <div class="card glass-card p-4 mt-4 shadow-sm">
+                <h5 class="mb-3 text-gradient-accent"><i class="bi bi-info-circle-fill me-1"></i> Pipeline Executions
+                </h5>
+                <ol class="text-secondary mb-0 small ps-3">
+                    <li class="mb-2"><strong>Alignment</strong>: Feature extraction over physical, chemical, and
+                        economic views.</li>
+                    <li class="mb-2"><strong>Synthesizing Views</strong>: Dropping 20% of views to mock partial
+                        structures, followed by scaled median imputation.</li>
+                    <li class="mb-2"><strong>4-Way Clusters</strong>: Classifies samples into 4 clusters representing
+                        treatment solutions.</li>
+                    <li><strong>LDA Projection</strong>: Compiles classes on a 2-component discriminant grid.</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.getElementById('btnTrain')?.addEventListener('click', function () {
+        document.getElementById('trainSpinner').classList.remove('d-none');
+        document.getElementById('btnIcon').classList.add('d-none');
+        this.disabled = true;
+        this.closest('form').submit();
+    });
+</script>
+{% endblock %}
